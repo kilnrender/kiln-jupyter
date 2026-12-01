@@ -26,7 +26,7 @@ v.camera  # [rotation x, rotation y, distance, target x, y, z]
 
 | Field | Values |
 |---|---|
-| `url` | OME-Zarr image or Kiln sharded volume URL |
+| `url` | OME-Zarr image or Kiln sharded volume: URL or local path |
 | `mode` | `dvr`, `mip`, `iso`, `slice` |
 | `colormap` | `grayscale`, `grayscale-inverted`, `hot`, `cool`, `viridis`, `plasma`, `coolwarm`, `seismic` |
 | `window_center`, `window_width` | 0–1; `None` fits it to the data once loaded |
@@ -34,6 +34,14 @@ v.camera  # [rotation x, rotation y, distance, target x, y, z]
 | `camera` | orbit state, as in Kiln's `cam` URL parameter |
 | `height` | pixels |
 | `status` | loading state or error, set by the browser |
+
+## Local files
+
+```python
+v = kiln.view("~/data/cells.ome.zarr")
+```
+
+A local path is served to the browser over `127.0.0.1` under a random URL while the kernel runs. This needs the browser and the kernel on the same computer, as in JupyterLab or VS Code. It doesn't work in Colab or on a remote JupyterHub.
 
 See [examples/quickstart.ipynb](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/quickstart.ipynb).
 
