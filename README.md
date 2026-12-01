@@ -37,7 +37,7 @@ v.camera  # [rotation x, rotation y, distance, target x, y, z]
 | `height` | pixels |
 | `status` | loading state or error, set by the browser |
 
-Examples: [quickstart](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/quickstart.ipynb), and [beyond the basics](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/advanced.ipynb) (controls with ipywidgets, saving views, several views).
+See [examples/quickstart.ipynb](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/quickstart.ipynb).
 
 ## Requirements
 
@@ -45,6 +45,11 @@ Examples: [quickstart](https://github.com/kilnrender/kiln-jupyter/blob/main/exam
 - A browser with WebGPU, such as Chrome or Edge.
 - The browser reads the data, so the URL must be reachable from it and allow cross-origin requests.
 - Kiln itself is loaded from jsDelivr at a pinned version (`KILN_URL` in `src/kiln_render/widget.js`), so the browser needs internet access.
+
+## Examples
+
+- [Quickstart](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/quickstart.ipynb)
+- [Beyond the basics](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/advanced.ipynb): controls with ipywidgets, saving views, several views
 
 ## License
 
