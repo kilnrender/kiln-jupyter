@@ -37,7 +37,7 @@ v.camera  # [rotation x, rotation y, distance, target x, y, z]
 | `height` | pixels |
 | `status` | loading state or error, set by the browser |
 
-See [examples/quickstart.ipynb](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/quickstart.ipynb).
+Examples: [quickstart](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/quickstart.ipynb), and [beyond the basics](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/advanced.ipynb) (controls with ipywidgets, saving views, several views).
 
 ## Requirements
 
