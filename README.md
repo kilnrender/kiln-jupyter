@@ -1,5 +1,7 @@
 # kiln-jupyter
 
+[![PyPI](https://img.shields.io/pypi/v/kiln-render?color=3775a9)](https://pypi.org/project/kiln-render/)
+
 Jupyter widget for [Kiln](https://kilnrender.com): stream and explore large OME-Zarr volumes in your notebook with WebGPU.
 
 <img width="1721" height="873" alt="image" src="https://github.com/user-attachments/assets/bf524e41-8428-4995-bc6c-f1deb49f3f76" />
