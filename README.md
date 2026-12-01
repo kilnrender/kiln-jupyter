@@ -9,24 +9,21 @@ pip install git+https://github.com/kilnrender/kiln-jupyter
 ```python
 import kiln_render as kiln
 
-v = kiln.view(
-    "https://ome-zarr-scivis.s3.us-east-1.amazonaws.com/v0.5/96x2/kingsnake.ome.zarr",
-    mode="mip", colormap="hot", up="y",
-)
+v = kiln.view("https://d39zu0xtgv0613.cloudfront.net/chameleon-16bit")
 v
 ```
 
 Every field syncs both ways. Set it from Python to change the view; `camera` also follows the mouse.
 
 ```python
-v.mode = "dvr"
+v.mode = "mip"
 v.auto_contrast()  # fit the window to the data, e.g. after changing url
 v.camera  # [rotation x, rotation y, distance, target x, y, z]
 ```
 
 | Field | Values |
 |---|---|
-| `url` | OME-Zarr image URL |
+| `url` | OME-Zarr image or Kiln sharded volume URL |
 | `mode` | `dvr`, `mip`, `iso`, `slice` |
 | `colormap` | `grayscale`, `grayscale-inverted`, `hot`, `cool`, `viridis`, `plasma`, `coolwarm`, `seismic` |
 | `window_center`, `window_width` | 0–1; `None` fits it to the data once loaded |
