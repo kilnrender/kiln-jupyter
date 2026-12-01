@@ -41,7 +41,7 @@ See [examples/quickstart.ipynb](https://github.com/kilnrender/kiln-jupyter/blob/
 
 ## Requirements
 
-- Works in JupyterLab, VS Code and Google Colab (in Colab: `!pip install kiln-render`).
+- Works in JupyterLab, VS Code, Google Colab (`!pip install kiln-render`) and marimo.
 - A browser with WebGPU, such as Chrome or Edge.
 - The browser reads the data, so the URL must be reachable from it and allow cross-origin requests.
 - Kiln itself is loaded from jsDelivr at a pinned version (`KILN_URL` in `src/kiln_render/widget.js`), so the browser needs internet access.
