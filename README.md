@@ -36,6 +36,7 @@ See [examples/quickstart.ipynb](examples/quickstart.ipynb).
 
 ## Requirements
 
+- Works in JupyterLab, VS Code and Google Colab (in Colab: `!pip install git+https://github.com/kilnrender/kiln-jupyter`).
 - A browser with WebGPU, such as Chrome or Edge.
 - The browser reads the data, so the URL must be reachable from it and allow cross-origin requests.
 - Kiln itself is loaded from jsDelivr at a pinned version (`KILN_URL` in `src/kiln_render/widget.js`), so the browser needs internet access.
