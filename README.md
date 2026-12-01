@@ -6,7 +6,7 @@ Jupyter widget for [Kiln](https://kilnrender.com): stream and explore large OME-
 
 
 ```bash
-pip install git+https://github.com/kilnrender/kiln-jupyter
+pip install kiln-render
 ```
 
 ```python
@@ -35,11 +35,11 @@ v.camera  # [rotation x, rotation y, distance, target x, y, z]
 | `height` | pixels |
 | `status` | loading state or error, set by the browser |
 
-See [examples/quickstart.ipynb](examples/quickstart.ipynb).
+See [examples/quickstart.ipynb](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/quickstart.ipynb).
 
 ## Requirements
 
-- Works in JupyterLab, VS Code and Google Colab (in Colab: `!pip install git+https://github.com/kilnrender/kiln-jupyter`).
+- Works in JupyterLab, VS Code and Google Colab (in Colab: `!pip install kiln-render`).
 - A browser with WebGPU, such as Chrome or Edge.
 - The browser reads the data, so the URL must be reachable from it and allow cross-origin requests.
 - Kiln itself is loaded from jsDelivr at a pinned version (`KILN_URL` in `src/kiln_render/widget.js`), so the browser needs internet access.
