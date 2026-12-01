@@ -1,0 +1,48 @@
+"""Kiln in Jupyter: stream and explore large OME-Zarr volumes with WebGPU."""
+
+import importlib.metadata
+import pathlib
+
+import anywidget
+import traitlets
+
+try:
+    __version__ = importlib.metadata.version("kiln-render")
+except importlib.metadata.PackageNotFoundError:
+    __version__ = "unknown"
+
+__all__ = ["Viewer", "view"]
+
+MODES = ("dvr", "mip", "iso", "slice")
+COLORMAPS = ("grayscale", "grayscale-inverted", "hot", "cool", "viridis", "plasma", "coolwarm", "seismic")
+UP_AXES = ("x", "y", "z", "-x", "-y", "-z")
+
+
+class Viewer(anywidget.AnyWidget):
+    """A Kiln view of one OME-Zarr dataset.
+
+    All fields sync both ways: set them from Python to change the view.
+    ``camera`` also follows the mouse, and ``status`` is set by the browser.
+    """
+
+    _esm = pathlib.Path(__file__).parent / "widget.js"
+
+    url = traitlets.Unicode(help="URL of an OME-Zarr image").tag(sync=True)
+    mode = traitlets.Enum(MODES, default_value="dvr").tag(sync=True)
+    colormap = traitlets.Enum(COLORMAPS, default_value="grayscale").tag(sync=True)
+    window_center = traitlets.Float(None, allow_none=True, help="0–1; None picks it from the data").tag(sync=True)
+    window_width = traitlets.Float(None, allow_none=True, help="0–1; None picks it from the data").tag(sync=True)
+    up = traitlets.Enum(UP_AXES, default_value="-y", help="Volume axis that points up").tag(sync=True)
+    camera = traitlets.List(
+        traitlets.Float(), default_value=[], help="[rotation x, rotation y, distance, target x, y, z]"
+    ).tag(sync=True)
+    height = traitlets.Int(480, help="Height in pixels").tag(sync=True)
+    status = traitlets.Unicode("", help="Loading state or error, set by the browser").tag(sync=True)
+
+    def __init__(self, url: str, **kwargs):
+        super().__init__(url=url, **kwargs)
+
+
+def view(url: str, **kwargs) -> Viewer:
+    """Open an OME-Zarr URL in Kiln. Keyword arguments set the fields of :class:`Viewer`."""
+    return Viewer(url, **kwargs)
