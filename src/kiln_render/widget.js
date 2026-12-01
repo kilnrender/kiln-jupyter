@@ -35,11 +35,10 @@ function sameCamera(a, b) {
 }
 
 function render({ model, el }) {
-  const canvas = document.createElement('canvas');
-  canvas.style.cssText = 'display:block;width:100%;touch-action:none';
+  let canvas = null;
   const status = document.createElement('div');
   status.style.cssText = 'font:12px sans-serif;opacity:0.7;padding-top:4px';
-  el.append(canvas, status);
+  el.append(status);
 
   let viewer = null;
   let generation = 0;
@@ -48,6 +47,15 @@ function render({ model, el }) {
   let autoFields = [];
 
   const setHeight = () => { canvas.style.height = `${model.get('height')}px`; };
+
+  // Each dataset gets a fresh canvas: a reused one keeps its size, and the new viewer never sizes its targets
+  const replaceCanvas = () => {
+    const fresh = document.createElement('canvas');
+    fresh.style.cssText = 'display:block;width:100%;touch-action:none';
+    canvas ? canvas.replaceWith(fresh) : el.prepend(fresh);
+    canvas = fresh;
+    setHeight();
+  };
 
   const report = (text) => {
     status.textContent = text;
@@ -75,6 +83,7 @@ function render({ model, el }) {
 
   const open = async () => {
     close();
+    replaceCanvas();
     const current = ++generation;
     const url = model.get('url');
     if (!url) return report('No dataset URL.');
@@ -123,7 +132,6 @@ function render({ model, el }) {
     report('');
   };
 
-  setHeight();
   model.on('change:height', setHeight);
   model.on('change:url', open);
   model.on('change:mode', () => { if (viewer) viewer.mode = model.get('mode'); });
