@@ -27,3 +27,11 @@ def test_rejects_unknown_mode():
 def test_frontend_module_ships_with_package():
     source = (pathlib.Path(kiln.__file__).parent / "widget.js").read_text()
     assert "export default" in source and "kiln-render@" in source
+
+
+def test_auto_contrast_asks_the_browser():
+    v = kiln.view("u")
+    sent = []
+    v.send = sent.append
+    v.auto_contrast()
+    assert sent == [{"type": "auto-contrast"}]

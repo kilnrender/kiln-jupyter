@@ -20,6 +20,7 @@ Every field syncs both ways. Set it from Python to change the view; `camera` als
 
 ```python
 v.mode = "dvr"
+v.auto_contrast()  # fit the window to the data, e.g. after changing url
 v.camera  # [rotation x, rotation y, distance, target x, y, z]
 ```
 
@@ -28,7 +29,7 @@ v.camera  # [rotation x, rotation y, distance, target x, y, z]
 | `url` | OME-Zarr image URL |
 | `mode` | `dvr`, `mip`, `iso`, `slice` |
 | `colormap` | `grayscale`, `grayscale-inverted`, `hot`, `cool`, `viridis`, `plasma`, `coolwarm`, `seismic` |
-| `window_center`, `window_width` | 0–1, or `None` to pick from the data |
+| `window_center`, `window_width` | 0–1; `None` fits it to the data once loaded |
 | `up` | volume axis that points up: `x`, `y`, `z`, `-x`, `-y`, `-z` |
 | `camera` | orbit state, as in Kiln's `cam` URL parameter |
 | `height` | pixels |

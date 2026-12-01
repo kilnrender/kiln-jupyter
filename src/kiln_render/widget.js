@@ -7,6 +7,29 @@ const CAMERA_SYNC_MS = 250;
 let kiln = null;
 const loadKiln = () => (kiln ??= import(KILN_URL));
 
+// Auto contrast, as in Kiln's viewers: window over the 0.5–99.5th percentile of the coarsest level
+const AUTO_CONTRAST_BINS = 4096;
+
+function percentileWindow(histogram, lo = 0.005, hi = 0.995) {
+  const bins = histogram.length;
+  // Bin 0 is skipped so zero padding and empty background don't drag the lower bound down
+  let total = 0;
+  for (let i = 1; i < bins; i++) total += histogram[i];
+  if (total === 0) return null;
+  let loBin = -1;
+  let hiBin = bins - 1;
+  let count = 0;
+  for (let i = 1; i < bins; i++) {
+    count += histogram[i];
+    if (loBin < 0 && count >= total * lo) loBin = i;
+    if (count >= total * hi) { hiBin = i; break; }
+  }
+  const min = loBin / (bins - 1);
+  const max = Math.min(1, (hiBin + 1) / (bins - 1));
+  const width = Math.max(0.001, max - min);
+  return { center: min + width / 2, width };
+}
+
 function sameCamera(a, b) {
   return a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-4);
 }
@@ -21,6 +44,8 @@ function render({ model, el }) {
   let viewer = null;
   let generation = 0;
   let cameraTimer = 0;
+  // Window fields to fit once the coarsest level has loaded
+  let autoFields = [];
 
   const setHeight = () => { canvas.style.height = `${model.get('height')}px`; };
 
@@ -28,6 +53,18 @@ function render({ model, el }) {
     status.textContent = text;
     model.set('status', text);
     model.save_changes();
+  };
+
+  // Fit the pending window fields; false while the coarsest level is still loading
+  const autoContrast = () => {
+    const histogram = viewer?.streamingManager.getChannelHistogram(0, AUTO_CONTRAST_BINS);
+    const fitted = histogram && percentileWindow(histogram);
+    if (!fitted) return false;
+    const values = { window_center: fitted.center, window_width: fitted.width };
+    for (const field of autoFields) model.set(field, values[field]);
+    model.save_changes();
+    autoFields = [];
+    return true;
   };
 
   const close = () => {
@@ -67,6 +104,10 @@ function render({ model, el }) {
       return;
     }
     viewer = created;
+    const missing = ['window_center', 'window_width'].filter((field) => model.get(field) === null);
+    autoFields = [...new Set([...autoFields, ...missing])];
+    viewer.streamingManager.setBaseLodLoadedCallback(() => { if (autoFields.length) autoContrast(); });
+    if (autoFields.length) autoContrast();
 
     let last = viewer.camera.getOrbitState();
     viewer.onBeforeFrame = () => {
@@ -97,6 +138,11 @@ function render({ model, el }) {
   });
   model.on('change:window_width', () => {
     if (viewer && model.get('window_width') !== null) viewer.windowWidth = model.get('window_width');
+  });
+  model.on('msg:custom', (msg) => {
+    if (msg?.type !== 'auto-contrast') return;
+    autoFields = ['window_center', 'window_width'];
+    autoContrast();
   });
   model.on('change:camera', () => {
     const camera = model.get('camera');

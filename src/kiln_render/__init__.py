@@ -30,8 +30,8 @@ class Viewer(anywidget.AnyWidget):
     url = traitlets.Unicode(help="URL of an OME-Zarr image").tag(sync=True)
     mode = traitlets.Enum(MODES, default_value="dvr").tag(sync=True)
     colormap = traitlets.Enum(COLORMAPS, default_value="grayscale").tag(sync=True)
-    window_center = traitlets.Float(None, allow_none=True, help="0–1; None picks it from the data").tag(sync=True)
-    window_width = traitlets.Float(None, allow_none=True, help="0–1; None picks it from the data").tag(sync=True)
+    window_center = traitlets.Float(None, allow_none=True, help="0–1; None fits it to the data").tag(sync=True)
+    window_width = traitlets.Float(None, allow_none=True, help="0–1; None fits it to the data").tag(sync=True)
     up = traitlets.Enum(UP_AXES, default_value="-y", help="Volume axis that points up").tag(sync=True)
     camera = traitlets.List(
         traitlets.Float(), default_value=[], help="[rotation x, rotation y, distance, target x, y, z]"
@@ -41,6 +41,10 @@ class Viewer(anywidget.AnyWidget):
 
     def __init__(self, url: str, **kwargs):
         super().__init__(url=url, **kwargs)
+
+    def auto_contrast(self) -> None:
+        """Fit the window to the data: the 0.5–99.5th percentile of the coarsest level."""
+        self.send({"type": "auto-contrast"})
 
 
 def view(url: str, **kwargs) -> Viewer:
