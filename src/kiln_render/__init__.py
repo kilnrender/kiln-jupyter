@@ -7,6 +7,7 @@ import pathlib
 import anywidget
 import traitlets
 
+from ._controls import controls
 from ._serve import local_url, release, store_url
 
 try:
@@ -14,7 +15,7 @@ try:
 except importlib.metadata.PackageNotFoundError:
     __version__ = "unknown"
 
-__all__ = ["Viewer", "view"]
+__all__ = ["Viewer", "controls", "view"]
 
 MODES = ("dvr", "mip", "iso", "slice")
 COLORMAPS = ("grayscale", "grayscale-inverted", "hot", "cool", "viridis", "plasma", "coolwarm", "seismic")
@@ -41,6 +42,10 @@ class Viewer(anywidget.AnyWidget):
     ).tag(sync=True)
     timepoint = traitlets.Int(0, min=0, help="Timepoint shown, for time series").tag(sync=True)
     timepoints = traitlets.Int(1, help="Number of timepoints, set by the browser").tag(sync=True)
+    channels = traitlets.List(
+        traitlets.Dict(),
+        help="Multichannel data: name, color ('#rrggbb'), visible, window_center and window_width per channel",
+    ).tag(sync=True)
     height = traitlets.Int(480, help="Height in pixels").tag(sync=True)
     status = traitlets.Unicode("", help="Loading state or error, set by the browser").tag(sync=True)
 
@@ -70,8 +75,14 @@ class Viewer(anywidget.AnyWidget):
         super().close()
 
     def auto_contrast(self) -> None:
-        """Fit the window to the data: the 0.5–99.5th percentile of the coarsest level."""
+        """Fit the window to the data: the 0.5–99.5th percentile of the coarsest level, per channel if several."""
         self.send({"type": "auto-contrast"})
+
+    def set_channel(self, index, **fields) -> None:
+        """Change fields of one channel, e.g. ``v.set_channel(1, visible=False, color="#ff00ff")``."""
+        channels = [dict(c) for c in self.channels]
+        channels[index].update(fields)
+        self.channels = channels
 
     _screenshot_paths = None
 

@@ -53,6 +53,10 @@ function datasetBytes(m) {
   return voxels * bytesPerVoxel * (m.sourceChannelCount ?? m.numChannels ?? 1) * (m.timepointCount ?? 1);
 }
 
+const round3 = (x) => Math.round(x * 1000) / 1000;
+const toHex = (rgb) => `#${rgb.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('')}`;
+const fromHex = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+
 function sameCamera(a, b) {
   return a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-4);
 }
@@ -106,8 +110,45 @@ function render({ model, el }) {
   };
 
   // Fit the pending window fields; false while the coarsest level is still loading
+  // Multichannel display state as the `channels` field: one entry per shown channel, none for single-channel data
+  const channelState = () => {
+    const m = viewer.metadata;
+    const r = viewer.renderer;
+    if (m.numChannels <= 1) return [];
+    return Array.from({ length: m.numChannels }, (_, ch) => ({
+      name: m.channels?.[ch]?.label || `Channel ${m.sourceChannels?.[ch] ?? ch}`,
+      color: toHex([...r.channelColors.slice(ch * 4, ch * 4 + 3)]),
+      visible: r.channelColors[ch * 4 + 3] > 0,
+      window_center: round3(r.channelWindowCenter[ch]),
+      window_width: round3(r.channelWindowWidth[ch]),
+    }));
+  };
+
+  const publishChannels = () => {
+    if (!viewer) return;
+    model.set('channels', channelState());
+    model.save_changes();
+  };
+
+  // Fit the window to the 0.5–99.5th percentile of the coarsest level: per channel for multichannel data,
+  // else the pending window fields. False while the coarsest level is still loading.
   const autoContrast = () => {
-    const histogram = viewer?.streamingManager.getChannelHistogram(0, AUTO_CONTRAST_BINS);
+    if (!viewer) return false;
+    const channels = viewer.metadata.numChannels;
+    if (channels > 1) {
+      let fitted = false;
+      for (let ch = 0; ch < channels; ch++) {
+        const w = percentileWindow(viewer.streamingManager.getChannelHistogram(ch, AUTO_CONTRAST_BINS) ?? []);
+        if (!w) continue; // hidden channels aren't streamed, so they have no histogram
+        viewer.renderer.setChannelWindow(ch, w.center, w.width);
+        fitted = true;
+      }
+      if (!fitted) return false;
+      autoFields = [];
+      publishChannels();
+      return true;
+    }
+    const histogram = viewer.streamingManager.getChannelHistogram(0, AUTO_CONTRAST_BINS);
     const fitted = histogram && percentileWindow(histogram);
     if (!fitted) return false;
     const values = { window_center: fitted.center, window_width: fitted.width };
@@ -143,6 +184,8 @@ function render({ model, el }) {
     if (model.get('timepoint') > 0) options.timepoint = model.get('timepoint');
     if (model.get('window_center') !== null) options.windowCenter = model.get('window_center');
     if (model.get('window_width') !== null) options.windowWidth = model.get('window_width');
+    // Windows derived while the base level loads (float data) reach Python too
+    options.onChannelWindowsChanged = () => publishChannels();
 
     report('Loading…');
     let created;
@@ -160,6 +203,7 @@ function render({ model, el }) {
     viewer = created;
     if (!options.cam) homeCamera = [...viewer.camera.getOrbitState()];
     model.set('timepoints', viewer.metadata.timepointCount ?? 1);
+    model.set('channels', channelState());
     model.save_changes();
     const missing = ['window_center', 'window_width'].filter((field) => model.get(field) === null);
     autoFields = [...new Set([...autoFields, ...missing])];
@@ -191,6 +235,22 @@ function render({ model, el }) {
     viewer.renderer.resetAccumulation();
   });
   model.on('change:up', () => viewer?.camera.setUpAxis(model.get('up')));
+  model.on('change:channels', () => {
+    if (!viewer || viewer.metadata.numChannels <= 1) return;
+    const r = viewer.renderer;
+    model.get('channels').slice(0, viewer.metadata.numChannels).forEach((c, ch) => {
+      const [red, green, blue] = fromHex(c.color);
+      const current = r.channelColors.slice(ch * 4, ch * 4 + 4);
+      const recoloured = [red, green, blue].some((v, i) => Math.abs(v - current[i]) > 0.003);
+      if (recoloured || (current[3] > 0) !== c.visible) {
+        // Alpha is the channel's weight; keep it while the channel stays visible
+        r.setChannelColor(ch, red, green, blue, c.visible ? current[3] || 1 : 0);
+      }
+      if (Math.abs(c.window_center - r.channelWindowCenter[ch]) > 1e-4 || Math.abs(c.window_width - r.channelWindowWidth[ch]) > 1e-4) {
+        r.setChannelWindow(ch, c.window_center, Math.max(0.001, c.window_width));
+      }
+    });
+  });
   model.on('change:timepoint', () => {
     const timepoint = model.get('timepoint');
     if (!viewer || timepoint === (viewer.metadata.timepoint ?? 0)) return;
