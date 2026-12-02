@@ -39,6 +39,8 @@ class Viewer(anywidget.AnyWidget):
     camera = traitlets.List(
         traitlets.Float(), default_value=[], help="[rotation x, rotation y, distance, target x, y, z]"
     ).tag(sync=True)
+    timepoint = traitlets.Int(0, min=0, help="Timepoint shown, for time series").tag(sync=True)
+    timepoints = traitlets.Int(1, help="Number of timepoints, set by the browser").tag(sync=True)
     height = traitlets.Int(480, help="Height in pixels").tag(sync=True)
     status = traitlets.Unicode("", help="Loading state or error, set by the browser").tag(sync=True)
 

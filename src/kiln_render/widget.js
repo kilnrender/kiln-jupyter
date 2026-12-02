@@ -58,6 +58,8 @@ function sameCamera(a, b) {
 }
 
 function render({ model, el }) {
+  // Right-drag pans the view, so JupyterLab's context menu must stay out of the way
+  el.setAttribute('data-jp-suppress-context-menu', '');
   let canvas = null;
   const status = document.createElement('div');
   status.style.cssText = 'font:12px sans-serif;opacity:0.7;padding-top:4px';
@@ -67,6 +69,8 @@ function render({ model, el }) {
   let generation = 0;
   let cameraTimer = 0;
   let statsTimer = 0;
+  // The camera the dataset opened with; setting camera to [] returns to it
+  let homeCamera = null;
   // Loading state or error; the streaming stats show when there is none
   let statusText = '';
   let statsText = '';
@@ -136,6 +140,7 @@ function render({ model, el }) {
     };
     const camera = model.get('camera');
     if (camera.length === 6) options.cam = camera;
+    if (model.get('timepoint') > 0) options.timepoint = model.get('timepoint');
     if (model.get('window_center') !== null) options.windowCenter = model.get('window_center');
     if (model.get('window_width') !== null) options.windowWidth = model.get('window_width');
 
@@ -153,6 +158,9 @@ function render({ model, el }) {
       return;
     }
     viewer = created;
+    if (!options.cam) homeCamera = [...viewer.camera.getOrbitState()];
+    model.set('timepoints', viewer.metadata.timepointCount ?? 1);
+    model.save_changes();
     const missing = ['window_center', 'window_width'].filter((field) => model.get(field) === null);
     autoFields = [...new Set([...autoFields, ...missing])];
     viewer.streamingManager.setBaseLodLoadedCallback(() => { if (autoFields.length) autoContrast(); });
@@ -183,6 +191,15 @@ function render({ model, el }) {
     viewer.renderer.resetAccumulation();
   });
   model.on('change:up', () => viewer?.camera.setUpAxis(model.get('up')));
+  model.on('change:timepoint', () => {
+    const timepoint = model.get('timepoint');
+    if (!viewer || timepoint === (viewer.metadata.timepoint ?? 0)) return;
+    try {
+      viewer.setSourceSelection({ sourceChannels: viewer.metadata.sourceChannels, timepoint });
+    } catch (e) {
+      report(`Could not show timepoint ${timepoint}: ${e?.message ?? e}`);
+    }
+  });
   model.on('change:window_center', () => {
     if (viewer && model.get('window_center') !== null) viewer.windowCenter = model.get('window_center');
   });
@@ -207,7 +224,10 @@ function render({ model, el }) {
   });
   model.on('change:camera', () => {
     const camera = model.get('camera');
-    if (viewer && camera.length === 6 && !sameCamera(camera, viewer.camera.getOrbitState())) {
+    if (!viewer) return;
+    if (camera.length === 0 && homeCamera) {
+      viewer.camera.setOrbitState(homeCamera);
+    } else if (camera.length === 6 && !sameCamera(camera, viewer.camera.getOrbitState())) {
       viewer.camera.setOrbitState(camera);
     }
   });

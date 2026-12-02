@@ -34,7 +34,8 @@ v.screenshot("figure.png")  # save the view as PNG
 | `colormap` | `grayscale`, `grayscale-inverted`, `hot`, `cool`, `viridis`, `plasma`, `coolwarm`, `seismic` |
 | `window_center`, `window_width` | 0–1; `None` fits it to the data once loaded |
 | `up` | volume axis that points up: `x`, `y`, `z`, `-x`, `-y`, `-z` |
-| `camera` | orbit state, as in Kiln's `cam` URL parameter |
+| `camera` | orbit state, as in Kiln's `cam` URL parameter; `[]` returns to the view the dataset opened with |
+| `timepoint` | timepoint shown, from 0; `timepoints` holds the count, set by the browser |
 | `height` | pixels |
 | `status` | loading state or error, set by the browser |
 
