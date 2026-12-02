@@ -66,7 +66,9 @@ See [examples/quickstart.ipynb](https://github.com/kilnrender/kiln-jupyter/blob/
 ## Examples
 
 - [Quickstart](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/quickstart.ipynb)
+- [Explore the IDR](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/explore-idr.ipynb): pick a dataset from the Image Data Resource, up to 139 GB, and stream it [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kilnrender/kiln-jupyter/blob/main/examples/explore-idr.ipynb)
 - [Beyond the basics](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/advanced.ipynb): controls with ipywidgets, saving views, several views
+- [Process in NumPy, compare in 3D](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/compare.ipynb): input and result side by side with one shared camera
 
 ## License
 
