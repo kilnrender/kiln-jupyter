@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/kiln-render?color=3775a9)](https://pypi.org/project/kiln-render/)
 
-Jupyter widget for [Kiln](https://kilnrender.com): stream and explore large OME-Zarr volumes in your notebook with WebGPU.
+Jupyter widget for [Kiln](https://kilnrender.com): stream and explore large OME-Zarr volumes and NumPy arrays in your notebook with WebGPU.
 
 <img width="1721" height="873" alt="image" src="https://github.com/user-attachments/assets/bf524e41-8428-4995-bc6c-f1deb49f3f76" />
 
@@ -29,7 +29,7 @@ v.screenshot("figure.png")  # save the view as PNG
 
 | Field | Values |
 |---|---|
-| `url` | OME-Zarr image or Kiln sharded volume: URL or local path |
+| `url` | OME-Zarr image or Kiln sharded volume: URL or local path (arrays get a URL of their own) |
 | `mode` | `dvr`, `mip`, `iso`, `slice` |
 | `colormap` | `grayscale`, `grayscale-inverted`, `hot`, `cool`, `viridis`, `plasma`, `coolwarm`, `seismic` |
 | `window_center`, `window_width` | 0–1; `None` fits it to the data once loaded |
@@ -52,13 +52,13 @@ A local path is served to the browser over `127.0.0.1` under a random URL while 
 v = kiln.view(volume, scale=(2.0, 0.5, 0.5), unit="micrometer")  # voxel size (z, y, x)
 ```
 
-A 3D array (z, y, x) is served the same way, as OME-Zarr with a pyramid built in memory; nothing is written to disk. The pyramid adds about 15 % to the array's memory, which is freed with `v.close()`. Kiln reads uint8, uint16, int16, float32 and float64; booleans become uint8, int8 becomes int16 and other numbers become float32.
+A 3D array (z, y, x) is served like a local path, so the same limits apply, as OME-Zarr with a pyramid built in memory; nothing is written to disk. The pyramid adds about 15 % to the array's memory, which is freed with `v.close()`. Kiln reads uint8, uint16, int16, float32 and float64; booleans become uint8, int8 becomes int16 and other numbers become float32.
 
 See [examples/quickstart.ipynb](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/quickstart.ipynb).
 
 ## Requirements
 
-- Works in JupyterLab, VS Code, Google Colab (`!pip install kiln-render`) and marimo.
+- Works in JupyterLab, VS Code, Google Colab (`!pip install kiln-render`) and marimo. Local paths and arrays need the kernel on your own computer, so not in Colab.
 - A browser with WebGPU, such as Chrome or Edge.
 - The browser reads the data, so the URL must be reachable from it and allow cross-origin requests.
 - Kiln itself is loaded from jsDelivr at a pinned version (`KILN_URL` in `src/kiln_render/widget.js`), so the browser needs internet access.

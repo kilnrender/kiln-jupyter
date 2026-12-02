@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "kiln-render"
 version = "0.2.0"
-description = "Jupyter widget for Kiln: stream and explore large OME-Zarr volumes in your notebook with WebGPU."
+description = "Jupyter widget for Kiln: stream and explore large OME-Zarr volumes and NumPy arrays in your notebook with WebGPU."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
