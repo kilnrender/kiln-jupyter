@@ -55,6 +55,27 @@ class Viewer(anywidget.AnyWidget):
         """Fit the window to the data: the 0.5–99.5th percentile of the coarsest level."""
         self.send({"type": "auto-contrast"})
 
+    _screenshot_paths = None
+
+    def screenshot(self, path="kiln.png") -> None:
+        """Save the view as a PNG file.
+
+        The browser sends the image once this cell has finished, so the file appears right after it.
+        The view must be shown in the notebook.
+        """
+        if self._screenshot_paths is None:
+            self._screenshot_paths = []
+            self.on_msg(self._receive_screenshot)
+        self._screenshot_paths.append(str(path))
+        self.send({"type": "screenshot"})
+
+    def _receive_screenshot(self, _widget, content, buffers):
+        if content.get("type") != "screenshot" or not self._screenshot_paths:
+            return
+        path = self._screenshot_paths.pop(0)
+        if buffers:
+            pathlib.Path(path).write_bytes(bytes(buffers[0]))
+
 
 def view(url, **kwargs) -> Viewer:
     """Open an OME-Zarr URL or local path in Kiln. Keyword arguments set the fields of :class:`Viewer`."""

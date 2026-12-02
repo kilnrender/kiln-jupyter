@@ -24,6 +24,7 @@ Every field syncs both ways. Set it from Python to change the view; `camera` als
 v.mode = "mip"
 v.auto_contrast()  # fit the window to the data, e.g. after changing url
 v.camera  # [rotation x, rotation y, distance, target x, y, z]
+v.screenshot("figure.png")  # save the view as PNG
 ```
 
 | Field | Values |

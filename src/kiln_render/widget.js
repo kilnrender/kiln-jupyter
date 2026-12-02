@@ -152,6 +152,17 @@ function render({ model, el }) {
     autoFields = ['window_center', 'window_width'];
     autoContrast();
   });
+  model.on('msg:custom', async (msg) => {
+    if (msg?.type !== 'screenshot') return;
+    // Without image bytes the kernel drops the request
+    if (!viewer) return model.send({ type: 'screenshot' });
+    try {
+      const image = await viewer.captureImage();
+      model.send({ type: 'screenshot' }, undefined, [await image.arrayBuffer()]);
+    } catch {
+      model.send({ type: 'screenshot' });
+    }
+  });
   model.on('change:camera', () => {
     const camera = model.get('camera');
     if (viewer && camera.length === 6 && !sameCamera(camera, viewer.camera.getOrbitState())) {
