@@ -1,0 +1,28 @@
+name: Bug report
+description: The widget crashes, doesn't show up, or behaves unexpectedly
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead? The code you ran, `v.status` and screenshots help a lot.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Notebook, browser, OS and GPU
+      placeholder: "JupyterLab 4.4, Chrome 140, macOS 26, Apple M2"
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: "`kiln-render` and Python, for example from `pip show kiln-render`."
+      placeholder: "kiln-render 0.2.0, Python 3.12"
+  - type: textarea
+    id: console
+    attributes:
+      label: Browser console output
+      description: Errors or warnings from the developer console, if any.
+      render: text

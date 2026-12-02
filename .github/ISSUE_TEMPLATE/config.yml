@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and usage help
+    url: https://github.com/kilnrender/kiln-render/discussions
+    about: Ask questions and share what you're building with Kiln.
+  - name: Rendering problems and datasets that don't load
+    url: https://github.com/kilnrender/kiln-render/issues/new/choose
+    about: The widget uses the same renderer as the Kiln viewer, so these go to the main repository.
+  - name: Report a security vulnerability
+    url: https://github.com/kilnrender/kiln-jupyter/security/advisories/new
+    about: Please report security issues privately, not as public issues.
