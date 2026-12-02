@@ -4,7 +4,12 @@
 
 Jupyter widget for [Kiln](https://kilnrender.com): stream and explore large OME-Zarr volumes and NumPy arrays in your notebook with WebGPU.
 
+## Basic example
 <img width="1721" height="873" alt="image" src="https://github.com/user-attachments/assets/bf524e41-8428-4995-bc6c-f1deb49f3f76" />
+
+## IDR data explorer
+<img width="1920" height="1015" alt="zebra_lateral" src="https://github.com/user-attachments/assets/587284a3-b986-4cf7-adb8-ca0ca37b8e4f" />
+
 
 
 ```bash
