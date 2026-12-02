@@ -1,10 +1,13 @@
 """Kiln in Jupyter: stream and explore large OME-Zarr volumes with WebGPU."""
 
 import importlib.metadata
+import os
 import pathlib
 
 import anywidget
 import traitlets
+
+from ._serve import local_url
 
 try:
     __version__ = importlib.metadata.version("kiln-render")
@@ -27,7 +30,7 @@ class Viewer(anywidget.AnyWidget):
 
     _esm = pathlib.Path(__file__).parent / "widget.js"
 
-    url = traitlets.Unicode(help="URL of an OME-Zarr image").tag(sync=True)
+    url = traitlets.Unicode(help="URL or local path of an OME-Zarr image").tag(sync=True)
     mode = traitlets.Enum(MODES, default_value="dvr").tag(sync=True)
     colormap = traitlets.Enum(COLORMAPS, default_value="grayscale").tag(sync=True)
     window_center = traitlets.Float(None, allow_none=True, help="0–1; None fits it to the data").tag(sync=True)
@@ -39,14 +42,20 @@ class Viewer(anywidget.AnyWidget):
     height = traitlets.Int(480, help="Height in pixels").tag(sync=True)
     status = traitlets.Unicode("", help="Loading state or error, set by the browser").tag(sync=True)
 
-    def __init__(self, url: str, **kwargs):
-        super().__init__(url=url, **kwargs)
+    def __init__(self, url, **kwargs):
+        super().__init__(url=os.fspath(url), **kwargs)
+
+    @traitlets.validate("url")
+    def _serve_local_paths(self, proposal):
+        # The browser can't read local files, so a local path is served over 127.0.0.1
+        url = proposal["value"]
+        return url if not url or "://" in url else local_url(url)
 
     def auto_contrast(self) -> None:
         """Fit the window to the data: the 0.5–99.5th percentile of the coarsest level."""
         self.send({"type": "auto-contrast"})
 
 
-def view(url: str, **kwargs) -> Viewer:
-    """Open an OME-Zarr URL in Kiln. Keyword arguments set the fields of :class:`Viewer`."""
+def view(url, **kwargs) -> Viewer:
+    """Open an OME-Zarr URL or local path in Kiln. Keyword arguments set the fields of :class:`Viewer`."""
     return Viewer(url, **kwargs)
