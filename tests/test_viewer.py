@@ -12,6 +12,7 @@ def test_defaults():
     assert (v.mode, v.colormap, v.up) == ("dvr", "grayscale", "-y")
     assert v.window_center is None and v.window_width is None
     assert v.camera == []
+    assert (v.timepoint, v.timepoints) == (0, 1)
 
 
 def test_keyword_arguments_set_fields():
