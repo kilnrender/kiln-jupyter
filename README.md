@@ -18,7 +18,7 @@ v = kiln.view("https://d39zu0xtgv0613.cloudfront.net/chameleon-16bit")
 v
 ```
 
-Every field syncs both ways. Set it from Python to change the view; `camera` also follows the mouse.
+Every field syncs both ways. Set it from Python to change the view; `camera` also follows the mouse. The line under the view shows how much has been streamed so far, out of the dataset's full uncompressed size.
 
 ```python
 v.mode = "mip"

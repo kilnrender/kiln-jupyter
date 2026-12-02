@@ -4,6 +4,9 @@ const KILN_URL = 'https://cdn.jsdelivr.net/npm/kiln-render@0.6.1/lib/kiln-render
 // Camera changes reach Python this long after the camera stops moving
 const CAMERA_SYNC_MS = 250;
 
+// The line under the view shows how much has been streamed, refreshed this often
+const STATS_MS = 500;
+
 let kiln = null;
 const loadKiln = () => (kiln ??= import(KILN_URL));
 
@@ -30,6 +33,26 @@ function percentileWindow(histogram, lo = 0.005, hi = 0.995) {
   return { center: min + width / 2, width };
 }
 
+const SIZE_UNITS = ['B', 'kB', 'MB', 'GB', 'TB'];
+
+function formatBytes(bytes) {
+  let unit = 0;
+  while (bytes >= 1000 && unit < SIZE_UNITS.length - 1) {
+    bytes /= 1000;
+    unit++;
+  }
+  return `${unit > 0 && bytes < 10 ? bytes.toFixed(1) : Math.round(bytes)} ${SIZE_UNITS[unit]}`;
+}
+
+const DTYPE_BYTES = { uint8: 1, int8: 1, uint16: 2, int16: 2, float32: 4, float64: 8 };
+
+// Uncompressed size of the full-resolution data: every channel and timepoint
+function datasetBytes(m) {
+  const voxels = m.dimensions[0] * m.dimensions[1] * m.dimensions[2];
+  const bytesPerVoxel = DTYPE_BYTES[m.dtype] ?? m.bitDepth / 8;
+  return voxels * bytesPerVoxel * (m.sourceChannelCount ?? m.numChannels ?? 1) * (m.timepointCount ?? 1);
+}
+
 function sameCamera(a, b) {
   return a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-4);
 }
@@ -43,6 +66,10 @@ function render({ model, el }) {
   let viewer = null;
   let generation = 0;
   let cameraTimer = 0;
+  let statsTimer = 0;
+  // Loading state or error; the streaming stats show when there is none
+  let statusText = '';
+  let statsText = '';
   // Window fields to fit once the coarsest level has loaded
   let autoFields = [];
 
@@ -57,10 +84,21 @@ function render({ model, el }) {
     setHeight();
   };
 
+  const showStatus = () => { status.textContent = statusText || statsText; };
+
   const report = (text) => {
-    status.textContent = text;
+    statusText = text;
+    showStatus();
     model.set('status', text);
     model.save_changes();
+  };
+
+  const updateStats = () => {
+    if (!viewer) return;
+    const s = viewer.streamingManager.getStats();
+    const loading = s.pendingCount > 0 ? ` · loading ${s.pendingCount} bricks` : '';
+    statsText = `Streamed ${formatBytes(s.totalBytesDownloaded)} of ${formatBytes(datasetBytes(viewer.metadata))}${loading}`;
+    showStatus();
   };
 
   // Fit the pending window fields; false while the coarsest level is still loading
@@ -77,6 +115,8 @@ function render({ model, el }) {
 
   const close = () => {
     clearTimeout(cameraTimer);
+    clearInterval(statsTimer);
+    statsText = '';
     viewer?.dispose();
     viewer = null;
   };
@@ -130,6 +170,8 @@ function render({ model, el }) {
       }, CAMERA_SYNC_MS);
     };
     report('');
+    statsTimer = setInterval(updateStats, STATS_MS);
+    updateStats();
   };
 
   model.on('change:height', setHeight);
