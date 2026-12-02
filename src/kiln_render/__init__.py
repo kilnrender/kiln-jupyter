@@ -7,7 +7,7 @@ import pathlib
 import anywidget
 import traitlets
 
-from ._serve import local_url
+from ._serve import local_url, release, store_url
 
 try:
     __version__ = importlib.metadata.version("kiln-render")
@@ -22,7 +22,7 @@ UP_AXES = ("x", "y", "z", "-x", "-y", "-z")
 
 
 class Viewer(anywidget.AnyWidget):
-    """A Kiln view of one OME-Zarr dataset.
+    """A Kiln view of one OME-Zarr dataset or 3D array.
 
     All fields sync both ways: set them from Python to change the view.
     ``camera`` also follows the mouse, and ``status`` is set by the browser.
@@ -42,14 +42,30 @@ class Viewer(anywidget.AnyWidget):
     height = traitlets.Int(480, help="Height in pixels").tag(sync=True)
     status = traitlets.Unicode("", help="Loading state or error, set by the browser").tag(sync=True)
 
-    def __init__(self, url, **kwargs):
-        super().__init__(url=os.fspath(url), **kwargs)
+    def __init__(self, data, scale=None, unit=None, name="array", **kwargs):
+        if isinstance(data, (str, os.PathLike)):
+            if scale is not None or unit is not None:
+                raise TypeError("scale and unit only apply to arrays; a dataset brings its own")
+            url = os.fspath(data)
+        else:
+            from ._array import ArrayStore
+
+            url = store_url(ArrayStore(data, scale or (1.0, 1.0, 1.0), unit, name))
+        super().__init__(url=url, **kwargs)
 
     @traitlets.validate("url")
     def _serve_local_paths(self, proposal):
         # The browser can't read local files, so a local path is served over 127.0.0.1
         url = proposal["value"]
         return url if not url or "://" in url else local_url(url)
+
+    @traitlets.observe("url")
+    def _release_array(self, change):
+        release(change["old"])
+
+    def close(self):
+        release(self.url)
+        super().close()
 
     def auto_contrast(self) -> None:
         """Fit the window to the data: the 0.5–99.5th percentile of the coarsest level."""
@@ -77,6 +93,11 @@ class Viewer(anywidget.AnyWidget):
             pathlib.Path(path).write_bytes(bytes(buffers[0]))
 
 
-def view(url, **kwargs) -> Viewer:
-    """Open an OME-Zarr URL or local path in Kiln. Keyword arguments set the fields of :class:`Viewer`."""
-    return Viewer(url, **kwargs)
+def view(data, **kwargs) -> Viewer:
+    """Open an OME-Zarr URL, a local path or a 3D array (z, y, x) in Kiln.
+
+    For an array, ``scale`` gives the voxel size (z, y, x), ``unit`` its unit (e.g. ``"micrometer"``)
+    and ``name`` the title. The array is served from memory while the view is open.
+    Other keyword arguments set the fields of :class:`Viewer`.
+    """
+    return Viewer(data, **kwargs)

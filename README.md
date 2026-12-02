@@ -46,6 +46,14 @@ v = kiln.view("~/data/cells.ome.zarr")
 
 A local path is served to the browser over `127.0.0.1` under a random URL while the kernel runs. This needs the browser and the kernel on the same computer, as in JupyterLab or VS Code. It doesn't work in Colab or on a remote JupyterHub.
 
+## Arrays
+
+```python
+v = kiln.view(volume, scale=(2.0, 0.5, 0.5), unit="micrometer")  # voxel size (z, y, x)
+```
+
+A 3D array (z, y, x) is served the same way, as OME-Zarr with a pyramid built in memory; nothing is written to disk. The pyramid adds about 15 % to the array's memory, which is freed with `v.close()`. Kiln reads uint8, uint16, int16, float32 and float64; booleans become uint8, int8 becomes int16 and other numbers become float32.
+
 See [examples/quickstart.ipynb](https://github.com/kilnrender/kiln-jupyter/blob/main/examples/quickstart.ipynb).
 
 ## Requirements

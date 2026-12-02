@@ -1,4 +1,4 @@
-"""Serve local datasets to the notebook's browser over 127.0.0.1.
+"""Serve local datasets and in-memory arrays to the notebook's browser over 127.0.0.1.
 
 Each dataset gets a random token in its URL, and only files inside the dataset are served,
 so other web pages open in the browser can't guess their way to local files.
@@ -11,7 +11,7 @@ import secrets
 import threading
 import urllib.parse
 
-_datasets: dict = {}  # token -> dataset path
+_datasets: dict = {}  # token -> dataset path, or a store with .name and .get(key)
 _server = None
 _lock = threading.Lock()
 
@@ -36,7 +36,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.end_headers()
 
-    def _file(self):
+    def _resolve(self):
+        """The requested file's path, its bytes for an in-memory store, or None."""
         # /<token>/<dataset name>/<path inside the dataset>
         parts = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).split("/", 3)
         if len(parts) < 4:
@@ -44,14 +45,16 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         root = _datasets.get(parts[1])
         if root is None or parts[2] != root.name:
             return None
+        if not isinstance(root, pathlib.Path):
+            return root.get(parts[3])
         file = (root / parts[3]).resolve()
         return file if file.is_relative_to(root) and file.is_file() else None
 
     def _serve(self, body):
-        file = self._file()
-        if file is None:
+        source = self._resolve()
+        if source is None:
             return self._head(404, 0)
-        size = file.stat().st_size
+        size = len(source) if isinstance(source, bytes) else source.stat().st_size
         start, end, status, extra = 0, size - 1, 200, []
         match = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
         if match and (match[1] or match[2]):
@@ -66,7 +69,10 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         self._head(status, length, [("Content-Type", "application/octet-stream"), *extra])
         if not body:
             return
-        with open(file, "rb") as f:
+        if isinstance(source, bytes):
+            self.wfile.write(source[start : end + 1])
+            return
+        with open(source, "rb") as f:
             f.seek(start)
             while length > 0:
                 chunk = f.read(min(length, 1 << 20))
@@ -79,16 +85,35 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def local_url(path) -> str:
-    """URL under which the browser can read the local dataset at ``path``."""
+def _register(dataset, token=None) -> str:
     global _server
-    root = pathlib.Path(path).expanduser().resolve()
-    if not root.exists():
-        raise FileNotFoundError(f"No such dataset: {path}")
     with _lock:
         if _server is None:
             _server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
             threading.Thread(target=_server.serve_forever, daemon=True).start()
-        token = next((t for t, p in _datasets.items() if p == root), None) or secrets.token_urlsafe(16)
-        _datasets[token] = root
-    return f"http://127.0.0.1:{_server.server_port}/{token}/{urllib.parse.quote(root.name)}"
+        token = token or secrets.token_urlsafe(16)
+        _datasets[token] = dataset
+    return f"http://127.0.0.1:{_server.server_port}/{token}/{urllib.parse.quote(dataset.name)}"
+
+
+def local_url(path) -> str:
+    """URL under which the browser can read the local dataset at ``path``."""
+    root = pathlib.Path(path).expanduser().resolve()
+    if not root.exists():
+        raise FileNotFoundError(f"No such dataset: {path}")
+    return _register(root, next((t for t, p in _datasets.items() if p == root), None))
+
+
+def store_url(store) -> str:
+    """URL under which the browser can read an in-memory store; stop serving it with :func:`release`."""
+    return _register(store)
+
+
+def release(url) -> None:
+    """Stop serving the in-memory store at ``url`` and let its memory go."""
+    if not isinstance(url, str):
+        return
+    parts = urllib.parse.urlsplit(url).path.split("/")
+    with _lock:
+        if len(parts) > 1 and not isinstance(_datasets.get(parts[1]), (pathlib.Path, type(None))):
+            del _datasets[parts[1]]
